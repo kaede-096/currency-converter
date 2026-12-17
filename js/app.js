@@ -1,4 +1,13 @@
-const API_BASE = "https://api.frankfurter.app/latest";
+const PRIMARY_API = "https://api.frankfurter.app/latest";
+const FALLBACK_API = "https://open.er-api.com/v6/latest";
+
+const FALLBACK_BASE_RATES = {
+  USD: { EUR: 0.92, GBP: 0.79, JPY: 154.5, PHP: 58.2 },
+  EUR: { USD: 1.087, GBP: 0.858, JPY: 167.9, PHP: 63.26 },
+  GBP: { USD: 1.265, EUR: 1.165, JPY: 195.5, PHP: 73.67 },
+  JPY: { USD: 0.00647, EUR: 0.00595, GBP: 0.00511, PHP: 0.3767 },
+  PHP: { USD: 0.01718, EUR: 0.01581, GBP: 0.01357, JPY: 2.654 },
+};
 
 const els = {
   amountInput: document.getElementById("amount-input"),
@@ -26,6 +35,7 @@ let state = {
   status: "idle",
   rates: {},
   date: "",
+  sourceLabel: "",
   forceFailNext: false,
   artificialDelayMs: 0,
 };
@@ -55,7 +65,7 @@ function setViewState(nextStatus, details = {}) {
     els.convertedOutput.textContent = "No rate";
     els.rateMeta.textContent = `No ${from} → ${to} rate in current table${state.date ? ` (${state.date})` : ""}`;
     els.emptyDetail.textContent =
-      `The request succeeded, but no rate is listed for ${from} to ${to}. ` +
+      `The rate table loaded${state.sourceLabel ? ` via ${state.sourceLabel}` : ""}, but no rate is listed for ${from} to ${to}. ` +
       `This is a missing rate in the data source, not a request error.`;
   } else if (nextStatus === "ready") {
     recalculateConversion();
@@ -109,7 +119,36 @@ function recalculateConversion() {
   els.convertedOutput.textContent = formattedConverted;
   els.rateMeta.textContent =
     `${formattedSource} · 1 ${from} = ${rate} ${to}` +
-    (state.date ? ` · ${state.date}` : "");
+    (state.date ? ` · ${state.date}` : "") +
+    (state.sourceLabel ? ` · ${state.sourceLabel}` : "");
+}
+
+async function fetchFromEndpoints(from) {
+  try {
+    const res = await fetch(`${PRIMARY_API}?from=${encodeURIComponent(from)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data || typeof data.rates !== "object") throw new Error("Invalid payload");
+    return {
+      rates: data.rates,
+      date: data.date || "",
+      sourceLabel: "Frankfurter",
+    };
+  } catch (_) {
+    const fallbackRes = await fetch(`${FALLBACK_API}/${encodeURIComponent(from)}`);
+    if (!fallbackRes.ok) throw new Error(`HTTP ${fallbackRes.status}`);
+    const fallbackData = await fallbackRes.json();
+    if (!fallbackData || typeof fallbackData.rates !== "object") {
+      throw new Error("Invalid fallback payload");
+    }
+    return {
+      rates: fallbackData.rates,
+      date: fallbackData.time_last_update_utc
+        ? fallbackData.time_last_update_utc.slice(0, 16)
+        : "",
+      sourceLabel: "ExchangeRate-API",
+    };
+  }
 }
 
 async function loadRates() {
@@ -127,24 +166,22 @@ async function loadRates() {
       throw new Error("Simulated request failure enabled.");
     }
 
-    const url = `${API_BASE}?from=${encodeURIComponent(from)}`;
-    const response = await fetch(url);
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status} while loading ${from} rates.`);
-    }
-
-    const data = await response.json();
-    if (!data || typeof data.rates !== "object") {
-      throw new Error("Unexpected response format from exchange rate API.");
-    }
-
-    state.rates = data.rates;
-    state.date = data.date || "";
+    const result = await fetchFromEndpoints(from);
+    state.rates = result.rates;
+    state.date = result.date;
+    state.sourceLabel = result.sourceLabel;
     setViewState("ready");
   } catch (err) {
+    if (!state.forceFailNext && FALLBACK_BASE_RATES[from]) {
+      state.rates = { ...FALLBACK_BASE_RATES[from] };
+      state.date = "Offline reference";
+      state.sourceLabel = "Local fallback";
+      setViewState("ready");
+      return;
+    }
+
     setViewState("error", {
-      whatFailed: err instanceof Error ? err.message : "Could not reach the exchange rate API.",
+      whatFailed: err instanceof Error ? err.message : "Could not reach exchange rate services.",
       whatToDo: "Check your connection or turn off simulated failure, then select Retry.",
     });
   }
