@@ -37,6 +37,7 @@ let state = {
   date: "",
   sourceLabel: "",
   forceFailNext: false,
+  forceEmptyNext: false,
   artificialDelayMs: 0,
 };
 
@@ -75,6 +76,12 @@ function setViewState(nextStatus, details = {}) {
 function recalculateConversion() {
   if (state.status === "loading" || state.status === "error") return;
 
+  if (state.forceEmptyNext) {
+    state.forceEmptyNext = false;
+    setViewState("empty");
+    return;
+  }
+
   const from = els.fromSelect.value;
   const to = els.toSelect.value;
   const amount = Number(els.amountInput.value);
@@ -101,14 +108,11 @@ function recalculateConversion() {
   state.status = "ready";
 
   const converted = amount * rate;
-  const formattedConverted =
-    to === "XRP_DEMO"
-      ? converted.toFixed(4)
-      : new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency: to,
-          maximumFractionDigits: 4,
-        }).format(converted);
+  const formattedConverted = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: to,
+    maximumFractionDigits: 4,
+  }).format(converted);
 
   const formattedSource = new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -188,10 +192,12 @@ async function loadRates() {
 }
 
 els.fromSelect.addEventListener("change", () => {
+  state.forceEmptyNext = false;
   loadRates();
 });
 
 els.toSelect.addEventListener("change", () => {
+  state.forceEmptyNext = false;
   if (state.status === "error") return;
   recalculateConversion();
 });
@@ -202,26 +208,30 @@ els.amountInput.addEventListener("input", () => {
 });
 
 els.refreshBtn.addEventListener("click", () => {
+  state.forceEmptyNext = false;
   loadRates();
 });
 
 els.retryBtn.addEventListener("click", () => {
+  state.forceEmptyNext = false;
   loadRates();
 });
 
 els.simLoadingBtn.addEventListener("click", () => {
+  state.forceEmptyNext = false;
   state.artificialDelayMs = 2000;
   loadRates();
 });
 
 els.simErrorBtn.addEventListener("click", () => {
+  state.forceEmptyNext = false;
   state.forceFailNext = true;
   loadRates();
 });
 
 els.simEmptyBtn.addEventListener("click", () => {
   state.forceFailNext = false;
-  els.toSelect.value = "XRP_DEMO";
+  state.forceEmptyNext = true;
   if (Object.keys(state.rates).length > 0) {
     recalculateConversion();
   } else {
@@ -231,6 +241,7 @@ els.simEmptyBtn.addEventListener("click", () => {
 
 els.resetDemoBtn.addEventListener("click", () => {
   state.forceFailNext = false;
+  state.forceEmptyNext = false;
   state.artificialDelayMs = 0;
   els.fromSelect.value = "USD";
   els.toSelect.value = "PHP";
