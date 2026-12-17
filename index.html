@@ -3,28 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Currency Converter — Live Rates</title>
+  <title>Currency Converter</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <main class="page">
-    <header class="page-header">
-      <p class="eyebrow">Task: State &amp; Data</p>
-      <h1>Currency Converter</h1>
-      <p class="subtitle">
-        Live exchange rates via Frankfurter API with explicit loading, error, and empty states.
-      </p>
+  <main class="container">
+    <header class="header">
+      <div>
+        <p class="kicker">State &amp; Data</p>
+        <h1>Currency Converter</h1>
+      </div>
+      <button type="button" id="refresh-btn" class="btn btn-outline">
+        Refresh
+      </button>
     </header>
 
-    <section class="card converter-card" aria-labelledby="converter-heading">
-      <div class="card-top">
-        <h2 id="converter-heading">Convert Amount</h2>
-        <button type="button" id="refresh-btn" class="btn btn-secondary">
-          Refresh rates
-        </button>
-      </div>
-
-      <form id="converter-form" class="converter-grid" novalidate>
+    <section class="panel" aria-label="Currency converter">
+      <form id="converter-form" class="inputs" novalidate>
         <div class="field">
           <label for="amount-input">Amount</label>
           <input
@@ -39,112 +34,102 @@
         </div>
 
         <div class="field">
-          <label for="from-select">From currency</label>
+          <label for="from-select">From</label>
           <select id="from-select" name="from">
-            <option value="USD" selected>USD — US Dollar</option>
-            <option value="EUR">EUR — Euro</option>
-            <option value="GBP">GBP — British Pound</option>
-            <option value="JPY">JPY — Japanese Yen</option>
-            <option value="PHP">PHP — Philippine Peso</option>
+            <option value="USD" selected>USD</option>
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+            <option value="JPY">JPY</option>
+            <option value="PHP">PHP</option>
           </select>
         </div>
 
         <div class="field">
-          <label for="to-select">To currency</label>
+          <label for="to-select">To</label>
           <select id="to-select" name="to">
-            <option value="PHP" selected>PHP — Philippine Peso</option>
-            <option value="USD">USD — US Dollar</option>
-            <option value="EUR">EUR — Euro</option>
-            <option value="GBP">GBP — British Pound</option>
-            <option value="JPY">JPY — Japanese Yen</option>
-            <option value="XRP_DEMO">XRP_DEMO — Unlisted / Unsupported Pair</option>
+            <option value="PHP" selected>PHP</option>
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+            <option value="JPY">JPY</option>
+            <option value="XRP_DEMO">XRP_DEMO (Unlisted)</option>
           </select>
         </div>
       </form>
 
-      <!-- Always-visible converter readout area -->
-      <div class="result-panel" aria-live="polite">
-        <div class="result-main">
-          <span class="result-label">Converted amount</span>
-          <strong id="converted-output" class="result-value">—</strong>
-        </div>
-        <p id="rate-meta" class="rate-meta">Waiting for exchange rate data…</p>
+      <div class="output" aria-live="polite">
+        <span class="output-label">Converted amount</span>
+        <strong id="converted-output" class="output-value">—</strong>
+        <p id="rate-meta" class="output-meta">Waiting for rate data</p>
       </div>
 
-      <!-- LOADING STATE -->
       <div
         id="state-loading"
-        class="state-banner state-loading"
+        class="notice notice-loading"
         role="status"
         aria-live="polite"
         hidden
       >
-        <span class="spinner" aria-hidden="true"></span>
-        <div>
-          <p class="state-title">Loading live exchange rates…</p>
-          <p class="state-copy">
-            Fetching latest rates from the public API. Controls remain visible while the request is in flight.
+        <span class="loader" aria-hidden="true"></span>
+        <div class="notice-body">
+          <p class="notice-title">Loading rates</p>
+          <p class="notice-text">
+            Fetching current rates from the API while keeping converter inputs accessible.
           </p>
         </div>
       </div>
 
-      <!-- ERROR STATE -->
       <div
         id="state-error"
-        class="state-banner state-error"
+        class="notice notice-error"
         role="alert"
         aria-live="assertive"
         hidden
       >
-        <div>
-          <p class="state-title">Unable to fetch exchange rates</p>
-          <p id="error-what-failed" class="state-copy">
-            What failed: The network request did not complete successfully.
+        <div class="notice-body">
+          <p class="notice-title">Request failed</p>
+          <p id="error-what-failed" class="notice-text">
+            What failed: Could not retrieve exchange rates.
           </p>
-          <p id="error-what-to-do" class="state-action">
-            What to do: Check your internet connection or toggle off simulated failure, then click Retry.
+          <p id="error-what-to-do" class="notice-action">
+            What to do: Check your connection or turn off simulated failure, then select Retry.
           </p>
         </div>
-        <button type="button" id="retry-btn" class="btn btn-primary">
+        <button type="button" id="retry-btn" class="btn btn-solid-danger">
           Retry
         </button>
       </div>
 
-      <!-- EMPTY STATE (Request succeeded, no rate for pair) -->
       <div
         id="state-empty"
-        class="state-banner state-empty"
+        class="notice notice-empty"
         role="status"
         aria-live="polite"
         hidden
       >
-        <div>
-          <p class="state-title">No exchange rate available for this pair</p>
-          <p id="empty-detail" class="state-copy">
-            The rate feed responded successfully, but no conversion rate is listed for the selected currency pair in the current table. This is a missing rate in the data source, not a connection error.
+        <div class="notice-body">
+          <p class="notice-title">No rate listed for this pair</p>
+          <p id="empty-detail" class="notice-text">
+            The request succeeded, but this currency pair has no rate entry in the current table. This is a data gap, not a request error.
           </p>
         </div>
       </div>
     </section>
 
-    
-    <section class="card demo-card" aria-labelledby="demo-heading">
-      <h2 id="demo-heading">Reviewer State Controls</h2>
-      <p class="demo-help">
-        Trigger all three states directly without editing code:
-      </p>
-      <div class="demo-actions">
-        <button type="button" id="sim-loading-btn" class="btn btn-secondary">
-          1. Trigger Loading (2s)
+    <section class="panel controls-panel" aria-label="Reviewer state controls">
+      <p class="controls-label">Reviewer State Controls</p>
+      <div class="controls-row">
+        <button type="button" id="sim-loading-btn" class="btn btn-outline">
+          Loading (2s)
         </button>
-        <button type="button" id="sim-error-btn" class="btn btn-secondary">
-          2. Trigger Error State
+        <button type="button" id="sim-error-btn" class="btn btn-outline">
+          Error State
         </button>
-        <button type="button" id="sim-empty-btn" class="btn btn-secondary">
-          3. Trigger Empty State (Unlisted Pair)
+        <button type="button" id="sim-empty-btn" class="btn btn-outline">
+          Empty State
         </button>
-        <button type="button" id="reset-demo-btn" class="btn btn-ghost">
-          Reset to Live Rate
+        <button type="button" id="reset-demo-btn" class="btn btn-subtle">
+          Reset
         </button>
       </div>
     </section>

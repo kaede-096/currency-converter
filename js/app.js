@@ -23,7 +23,7 @@ const els = {
 };
 
 let state = {
-  status: "idle", // "loading" | "error" | "empty" | "ready"
+  status: "idle",
   rates: {},
   date: "",
   forceFailNext: false,
@@ -39,10 +39,10 @@ function setViewState(nextStatus, details = {}) {
 
   if (nextStatus === "loading") {
     els.convertedOutput.textContent = "…";
-    els.rateMeta.textContent = `Fetching ${els.fromSelect.value} rates…`;
+    els.rateMeta.textContent = `Fetching ${els.fromSelect.value} rates`;
   } else if (nextStatus === "error") {
     els.convertedOutput.textContent = "—";
-    els.rateMeta.textContent = "Conversion paused because rates could not be loaded.";
+    els.rateMeta.textContent = "Rates unavailable";
     if (details.whatFailed) {
       els.errorWhatFailed.textContent = `What failed: ${details.whatFailed}`;
     }
@@ -53,10 +53,10 @@ function setViewState(nextStatus, details = {}) {
     const from = els.fromSelect.value;
     const to = els.toSelect.value;
     els.convertedOutput.textContent = "No rate";
-    els.rateMeta.textContent = `Rate table loaded${state.date ? ` (${state.date})` : ""}, but ${from} -> ${to} is missing.`;
+    els.rateMeta.textContent = `No ${from} → ${to} rate in current table${state.date ? ` (${state.date})` : ""}`;
     els.emptyDetail.textContent =
-      `The request succeeded, but no rate is available for ${from} to ${to} in the current source data. ` +
-      `This is a data gap for this currency pair rather than a system fault.`;
+      `The request succeeded, but no rate is listed for ${from} to ${to}. ` +
+      `This is a missing rate in the data source, not a request error.`;
   } else if (nextStatus === "ready") {
     recalculateConversion();
   }
@@ -71,11 +71,10 @@ function recalculateConversion() {
 
   if (Number.isNaN(amount) || amount < 0) {
     els.convertedOutput.textContent = "—";
-    els.rateMeta.textContent = "Enter a valid non-negative amount.";
+    els.rateMeta.textContent = "Enter a valid non-negative amount";
     return;
   }
 
-  // Request succeeded, check if rate exists for selected pair
   let rate = null;
   if (from === to) {
     rate = 1;
@@ -109,8 +108,8 @@ function recalculateConversion() {
 
   els.convertedOutput.textContent = formattedConverted;
   els.rateMeta.textContent =
-    `${formattedSource} at rate 1 ${from} = ${rate} ${to}` +
-    (state.date ? ` • Rate date: ${state.date}` : "");
+    `${formattedSource} · 1 ${from} = ${rate} ${to}` +
+    (state.date ? ` · ${state.date}` : "");
 }
 
 async function loadRates() {
@@ -125,19 +124,19 @@ async function loadRates() {
 
     if (state.forceFailNext) {
       state.forceFailNext = false;
-      throw new Error("Simulated request failure enabled by user.");
+      throw new Error("Simulated request failure enabled.");
     }
 
     const url = `${API_BASE}?from=${encodeURIComponent(from)}`;
     const response = await fetch(url);
 
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status} while requesting ${from} rates.`);
+      throw new Error(`HTTP ${response.status} while loading ${from} rates.`);
     }
 
     const data = await response.json();
     if (!data || typeof data.rates !== "object") {
-      throw new Error("Unexpected response payload from exchange rate service.");
+      throw new Error("Unexpected response format from exchange rate API.");
     }
 
     state.rates = data.rates;
@@ -146,12 +145,11 @@ async function loadRates() {
   } catch (err) {
     setViewState("error", {
       whatFailed: err instanceof Error ? err.message : "Could not reach the exchange rate API.",
-      whatToDo: "Verify your network connection or disable simulated failure, then click Retry.",
+      whatToDo: "Check your connection or turn off simulated failure, then select Retry.",
     });
   }
 }
 
-// Event listeners
 els.fromSelect.addEventListener("change", () => {
   loadRates();
 });
@@ -174,7 +172,6 @@ els.retryBtn.addEventListener("click", () => {
   loadRates();
 });
 
-// Reviewer state triggers (no code edits required)
 els.simLoadingBtn.addEventListener("click", () => {
   state.artificialDelayMs = 2000;
   loadRates();
@@ -204,5 +201,4 @@ els.resetDemoBtn.addEventListener("click", () => {
   loadRates();
 });
 
-// Initial load
 loadRates();
