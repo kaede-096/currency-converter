@@ -1,20 +1,20 @@
-# Currency Converter (Live Rates)
+# Currency Converter
 
-A static currency converter built with vanilla HTML, CSS, and JavaScript using the public Frankfurter exchange rate API (`https://api.frankfurter.app/latest`).
+Minimalist static currency converter built with vanilla HTML, CSS, and JavaScript using the Frankfurter exchange rate API (`https://api.frankfurter.app/latest`).
 
-## Project Structure
-- `index.html` — Converter layout, state banners, and reviewer controls
-- `css/styles.css` — Styling and distinct visual tokens for loading, error, and empty states
-- `js/app.js` — API fetching, conversion logic, and state transitions
+## Structure
+- `index.html` — Layout, state notices, and reviewer controls
+- `css/styles.css` — Minimalist styling and distinct state treatments
+- `js/app.js` — Data fetching, conversion logic, and state transitions
 
-## States & Behavior
-- **Loading state:** Keeps the converter inputs and readout visible while displaying a loading banner and spinner during API requests.
-- **Error state:** Displays a distinct alert banner explaining **what failed** and **what to do**, with a **Retry** button.
-- **Empty state:** When a request succeeds but no rate exists for the selected currency pair (such as `XRP_DEMO`), displays a distinct notice framing the missing rate as a data gap rather than a system error.
+## States
+- **Loading:** Keeps the converter controls and readout visible while showing a loading notice and spinner.
+- **Error:** Displays an alert notice stating **what failed** and **what to do**, with a **Retry** button.
+- **Empty:** When a request succeeds without a rate for the selected pair (`XRP_DEMO`), displays a notice treating it as a missing rate in the data rather than a request error.
 
-## Testing All Three States Without Code Changes
-Use the **Reviewer State Controls** section on the page:
-1. **Trigger Loading (2s):** Runs a live request with a 2-second delay so the loading state is clearly observable.
-2. **Trigger Error State:** Forces the next fetch to fail, showing the error message and **Retry** action.
-3. **Trigger Empty State (Unlisted Pair):** Selects `XRP_DEMO` (an unlisted pair) against a loaded rate table to demonstrate the empty-state data gap message.
-4. **Reset to Live Rate:** Restores default `USD` to `PHP` (`100`) and fetches fresh rates.
+## Testing States Without Code Changes
+Use **Reviewer State Controls** on the page:
+- **Loading (2s):** Runs a request with a 2-second delay to show the loading state.
+- **Error State:** Forces the next request to fail and shows the error notice with **Retry**.
+- **Empty State:** Selects `XRP_DEMO` to show the missing-rate empty state.
+- **Reset:** Restores `USD` to `PHP` (`100`) and reloads live rates.
